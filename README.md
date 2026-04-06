@@ -107,6 +107,4 @@ All dependencies are loaded from CDN at runtime - no build step required:
 - [Three.js v0.159.0](https://threejs.org/) (3D rendering)
 - [Google Fonts](https://fonts.google.com/) (IBM Plex Mono, Playfair Display)
 
-## License
 
-The DLMF data and visualizations are produced by NIST. See the [DLMF website](https://dlmf.nist.gov/) for terms of use.
