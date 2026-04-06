@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DLMF Surface Viewer</title>
+<link rel="stylesheet" href="css/dlmf-viewer.css">
+</head>
+<body>
+
+<div id="topbar">
+  <h1>DLMF <span>Surface Viewer</span></h1>
+  <div id="model-name"></div>
+</div>
+
+<div id="canvas-container"></div>
+
+<div id="dropzone">
+  <div class="drop-border">
+    <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="color:var(--accent)">
+      <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M17 8l-5-5-5 5M12 3v12"/>
+    </svg>
+    <p>Drop GLB/GLTF files here<br>or <strong id="browse-btn">browse</strong></p>
+    <button id="dropzone-library-btn" class="btn-library">DLMF Library</button>
+  </div>
+  <input type="file" id="file-input" accept=".glb,.gltf" multiple style="display:none">
+</div>
+
+<div id="drop-overlay">
+  <p>Drop to add models</p>
+</div>
+
+<!-- Camera Viewpoint Panel -->
+<div id="camera-panel">
+  <h3>Camera Views</h3>
+
+  <div class="viewpoint-section">
+    <div class="viewpoint-section-title">Cardinal</div>
+    <div class="viewpoint-grid">
+      <button class="viewpoint-btn" data-view="top">Top</button>
+      <button class="viewpoint-btn" data-view="front">Front</button>
+      <button class="viewpoint-btn" data-view="right">Right</button>
+      <button class="viewpoint-btn" data-view="bottom">Bottom</button>
+      <button class="viewpoint-btn" data-view="back">Back</button>
+      <button class="viewpoint-btn" data-view="left">Left</button>
+    </div>
+  </div>
+
+  <div class="viewpoint-section">
+    <div class="viewpoint-section-title">Isometric</div>
+    <div class="viewpoint-grid">
+      <button class="viewpoint-btn" data-view="iso-front-right">FR</button>
+      <button class="viewpoint-btn" data-view="iso-front-left">FL</button>
+      <button class="viewpoint-btn" data-view="iso-back-right">BR</button>
+      <button class="viewpoint-btn" data-view="iso-back-left">BL</button>
+    </div>
+  </div>
+</div>
+
+<div id="clip-panel">
+  <h3>Clipping Planes</h3>
+  <div class="clip-mode-row">
+    <button id="clipModeIntersect" class="clip-mode-btn active">Intersect</button>
+    <button id="clipModeClip" class="clip-mode-btn">Clip</button>
+  </div>
+  <div class="clip-axis-group">
+    <div class="clip-axis-header">
+      <label><button id="clipX-toggle" class="clip-toggle"></button>X-Axis</label>
+      <div class="clip-btns">
+        <button id="clipX-flip" class="clip-flip">&harr;</button>
+        <button id="clipX-anim" class="clip-anim">&#9654;</button>
+      </div>
+      <span id="clipX-value" class="clip-value">&mdash;</span>
+    </div>
+    <input type="range" id="clipX-slider" min="0" max="1000" value="0" disabled>
+  </div>
+  <div class="clip-axis-group">
+    <div class="clip-axis-header">
+      <label><button id="clipY-toggle" class="clip-toggle"></button>Y-Axis</label>
+      <div class="clip-btns">
+        <button id="clipY-flip" class="clip-flip">&harr;</button>
+        <button id="clipY-anim" class="clip-anim">&#9654;</button>
+      </div>
+      <span id="clipY-value" class="clip-value">&mdash;</span>
+    </div>
+    <input type="range" id="clipY-slider" min="0" max="1000" value="0" disabled>
+  </div>
+  <div class="clip-axis-group">
+    <div class="clip-axis-header">
+      <label><button id="clipZ-toggle" class="clip-toggle"></button>Z-Axis</label>
+      <div class="clip-btns">
+        <button id="clipZ-flip" class="clip-flip">&harr;</button>
+        <button id="clipZ-anim" class="clip-anim">&#9654;</button>
+      </div>
+      <span id="clipZ-value" class="clip-value">&mdash;</span>
+    </div>
+    <input type="range" id="clipZ-slider" min="0" max="1000" value="0" disabled>
+  </div>
+</div>
+
+<div id="legend">
+  <h3>Color Legend</h3>
+  <div class="legend-row"><div class="legend-swatch" style="background:#ff0000"></div><span>h = 4 (max)</span></div>
+  <div class="legend-row"><div class="legend-swatch" style="background:#ff8000"></div><span>h = 3.5</span></div>
+  <div class="legend-row"><div class="legend-swatch" style="background:#ffff00"></div><span>h = 3</span></div>
+  <div class="legend-row"><div class="legend-swatch" style="background:#80ff00"></div><span>h = 2.5</span></div>
+  <div class="legend-row"><div class="legend-swatch" style="background:#00ff00"></div><span>h = 2</span></div>
+  <div class="legend-row"><div class="legend-swatch" style="background:#00ff80"></div><span>h = 1.5</span></div>
+  <div class="legend-row"><div class="legend-swatch" style="background:#00ffff"></div><span>h = 1</span></div>
+  <div class="legend-row"><div class="legend-swatch" style="background:#0080ff"></div><span>h = 0.5</span></div>
+  <div class="legend-row"><div class="legend-swatch" style="background:#0000ff"></div><span>h = 0 (min)</span></div>
+</div>
+
+<div id="phase-legend">
+  <h3>Phase Legend</h3>
+  <div class="legend-row"><div class="legend-swatch" style="background:#0000ff"></div><span>Q1: 0 &le; &theta; &lt; &pi;/2</span></div>
+  <div class="legend-row"><div class="legend-swatch" style="background:#00ff00"></div><span>Q2: &pi;/2 &le; &theta; &lt; &pi;</span></div>
+  <div class="legend-row"><div class="legend-swatch" style="background:#ff0000"></div><span>Q3: &minus;&pi; &le; &theta; &lt; &minus;&pi;/2</span></div>
+  <div class="legend-row"><div class="legend-swatch" style="background:#ffff00"></div><span>Q4: &minus;&pi;/2 &le; &theta; &lt; 0</span></div>
+</div>
+
+<div id="cont-phase-legend">
+  <h3>Continuous Phase</h3>
+  <div class="legend-row"><div class="legend-swatch" style="background:#ff0000"></div><span>&theta; = 0 (real +)</span></div>
+  <div class="legend-row"><div class="legend-swatch" style="background:#ffff00"></div><span>&theta; = &pi;/2 (imag +)</span></div>
+  <div class="legend-row"><div class="legend-swatch" style="background:#00ffff"></div><span>&theta; = &pi; (real &minus;)</span></div>
+  <div class="legend-row"><div class="legend-swatch" style="background:#0000ff"></div><span>&theta; = 3&pi;/2 (imag &minus;)</span></div>
+</div>
+
+<div id="info">
+  <h3>Model Info</h3>
+  <div id="info-content"></div>
+</div>
+
+<div id="controls">
+  <div class="ctrl-group">
+    <label>Color</label>
+    <button id="btnDLMF" class="btn active">DLMF</button>
+    <button id="btnPhase" class="btn">Quadrant</button>
+    <button id="btnContPhase" class="btn">Continuous</button>
+  </div>
+  <div class="ctrl-sep"></div>
+  <div class="ctrl-group">
+    <label>Wireframe</label>
+    <button id="btnWireframe" class="btn">Off</button>
+  </div>
+  <div class="ctrl-sep"></div>
+  <div class="ctrl-group">
+    <label>Rotate</label>
+    <button id="btnRotate" class="btn">Off</button>
+  </div>
+  <div class="ctrl-sep"></div>
+  <div class="ctrl-group">
+    <button id="btnAddModels" class="btn">Load Models</button>
+    <button id="btnLibrary" class="btn">DLMF Library</button>
+    <button id="btnReset" class="btn">Reset View</button>
+    <button id="btnClear" class="btn">Clear All</button>
+  </div>
+  <div class="ctrl-sep"></div>
+  <div class="ctrl-group">
+    <label>Background</label>
+    <input type="range" id="bgSlider" min="0" max="255" value="11" style="width:90px">
+  </div>
+</div>
+
+<!-- Info Button -->
+<button id="info-btn" class="info-btn" title="Model Information">&#9432;</button>
+
+<!-- Add Models Modal -->
+<div id="add-models-modal" class="add-modal">
+  <div class="add-modal-content">
+    <button class="modal-close" id="add-modal-close">&times;</button>
+    <div class="modal-header">Load Models</div>
+    <div id="add-dropzone" class="add-dropzone">
+      <svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="color:var(--accent);opacity:0.5;">
+        <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M17 8l-5-5-5 5M12 3v12"/>
+      </svg>
+      <p>Drop GLB/GLTF files here<br>or <strong id="add-browse-btn">browse files</strong></p>
+      <input type="file" id="add-file-input" accept=".glb,.gltf" multiple style="display:none">
+    </div>
+  </div>
+</div>
+
+<!-- DLMF Library Modal -->
+<div id="dlmf-library-modal">
+  <div class="library-content">
+    <button class="modal-close" id="library-modal-close">&times;</button>
+    <div class="modal-header">DLMF Library</div>
+    <input type="text" class="library-search" id="library-search" placeholder="Search files (e.g. 08, F11, 36-03)...">
+    <div class="library-select-btns">
+      <button class="library-select-btn" id="library-select-all">Select All Visible</button>
+      <button class="library-select-btn" id="library-select-none">Deselect All</button>
+    </div>
+    <div class="library-list" id="library-list"></div>
+    <div class="library-actions">
+      <button class="btn" id="library-load-btn">Load Selected</button>
+      <span class="library-selected-count" id="library-selected-count">0 selected</span>
+    </div>
+  </div>
+</div>
+
+<!-- Info Modal -->
+<div id="info-modal">
+  <div class="modal-content">
+    <button class="modal-close" id="modal-close">&times;</button>
+    <div id="modal-body"></div>
+  </div>
+</div>
+
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.159.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.159.0/examples/jsm/"
+  }
+}
+</script>
+
+<script type="module" src="js/dlmf-viewer.js"></script>
+</body>
+</html>
