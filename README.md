@@ -2,6 +2,8 @@
 
 A browser-based 3D viewer for exploring mathematical surfaces from the [NIST Digital Library of Mathematical Functions (DLMF)](https://dlmf.nist.gov/). Built with [Three.js](https://threejs.org/), it renders GLB/glTF models with DLMF-standard height-based coloring, phase visualization, clipping planes, and more.
 
+![DLMF Surface Viewer showing a 3D mathematical surface with DLMF height-based coloring](images/dlmf-viewer-screenshot.png)
+
 ## Quick Start
 
 1. **Serve the files** with any local HTTP server (required for ES module imports):
