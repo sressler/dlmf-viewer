@@ -396,6 +396,12 @@ window.THREE = THREE;
   var cameraStartTarget = new THREE.Vector3();
   var cameraEndTarget = new THREE.Vector3();
 
+  // ─── Tour State ───
+  var tourRunning = false;
+  var tourStops = [];   // Array of {position: Vector3, target: Vector3}
+  var tourIndex = 0;
+  var tourPauseTimer = null;
+
   function easeInOutCubic(t) {
     return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
   }
@@ -420,7 +426,77 @@ window.THREE = THREE;
     } else {
       cameraAnimating = false;
       cameraAnimStart = null;
+      // If tour is running, advance to next stop after a pause
+      if (tourRunning) {
+        tourPauseTimer = setTimeout(tourNextStop, 1000);
+      }
     }
+  }
+
+  // ─── Tour Functions ───
+  function startTour() {
+    if (loadedModels.length < 2) return;
+    tourStops = [];
+    // Build a close-up stop for each model
+    loadedModels.forEach(function(entry) {
+      // Model center in world space
+      var target = new THREE.Vector3();
+      target.copy(entry.boundingCenter).add(entry.group.position);
+      // Camera distance based on model's max dimension
+      var maxDim = Math.max(entry.boundingSize.x, entry.boundingSize.y, entry.boundingSize.z);
+      var dist = maxDim * 1.8;
+      // Position camera along isometric diagonal from model center
+      var offset = new THREE.Vector3(0.7, 0.5, 0.7).normalize().multiplyScalar(dist);
+      var position = new THREE.Vector3().copy(target).add(offset);
+      tourStops.push({position: position, target: target});
+    });
+    // Final stop: return to overview
+    var overviewTarget = new THREE.Vector3();
+    globalBBox.getCenter(overviewTarget);
+    var bS = new THREE.Vector3();
+    globalBBox.getSize(bS);
+    var maxDim = Math.max(bS.x, bS.y, bS.z);
+    var fov = camera.fov * (Math.PI / 180);
+    var dist = (maxDim / 2) / Math.tan(fov / 2);
+    var overviewPos = new THREE.Vector3(1,1,1).normalize().multiplyScalar(dist * 1.3).add(overviewTarget);
+    tourStops.push({position: overviewPos, target: overviewTarget});
+
+    tourIndex = 0;
+    tourRunning = true;
+    document.getElementById('btnTour').classList.add('active');
+    document.getElementById('btnTour').textContent = 'Stop Tour';
+    // Animate to first stop
+    tourAnimateToStop(tourStops[0]);
+  }
+
+  function tourAnimateToStop(stop) {
+    cameraStartPos.copy(camera.position);
+    cameraStartTarget.copy(oc.target);
+    cameraEndPos.copy(stop.position);
+    cameraEndTarget.copy(stop.target);
+    cameraAnimDuration = 800;
+    cameraAnimating = true;
+    cameraAnimStart = null;
+    requestAnimationFrame(animateCamera);
+  }
+
+  function tourNextStop() {
+    if (!tourRunning) return;
+    tourIndex++;
+    if (tourIndex >= tourStops.length) {
+      // Tour complete
+      stopTour();
+      return;
+    }
+    tourAnimateToStop(tourStops[tourIndex]);
+  }
+
+  function stopTour() {
+    tourRunning = false;
+    if (tourPauseTimer) { clearTimeout(tourPauseTimer); tourPauseTimer = null; }
+    cameraAnimDuration = 1000; // restore default
+    document.getElementById('btnTour').classList.remove('active');
+    document.getElementById('btnTour').textContent = 'Tour';
   }
 
   function setCameraView(view) {
@@ -799,6 +875,7 @@ window.THREE = THREE;
     document.getElementById('info-btn').classList.add('visible');
     var n=loadedModels.length;
     document.getElementById('model-name').textContent=n+' model'+(n===1?'':'s')+' loaded';
+    document.getElementById('btnTour').style.display = n > 1 ? '' : 'none';
     document.getElementById('info').classList.add('visible');
     var html='';loadedModels.forEach(function(e){html+='<div class="model-entry"><strong>'+e.name+'</strong><br>Meshes: '+e.meshCount+' &middot; Verts: '+e.vertexCount.toLocaleString()+'</div>';});
     document.getElementById('info-content').innerHTML=html;
@@ -820,6 +897,8 @@ window.THREE = THREE;
     updateClipVisuals();
   }
   function clearAll() {
+    if (tourRunning) stopTour();
+    document.getElementById('btnTour').style.display = 'none';
     loadedModels.forEach(function(e){scene.remove(e.group);});loadedModels=[];
     if(bboxHelper){scene.remove(bboxHelper);bboxHelper=null;}
     if(bboxLineHelper){scene.remove(bboxLineHelper);bboxLineHelper=null;}
@@ -890,6 +969,9 @@ window.THREE = THREE;
     document.body.style.background=hex;
   });
   document.getElementById('btnReset').addEventListener('click',function(){if(!loadedModels.length)return;fitCameraToAll();oc.autoRotate=false;document.getElementById('btnRotate').textContent='Off';document.getElementById('btnRotate').classList.remove('active');});
+  document.getElementById('btnTour').addEventListener('click',function(){
+    if (tourRunning) { stopTour(); } else { startTour(); }
+  });
 
   // ─── Info Button & Modal ───
   document.getElementById('info-btn').addEventListener('click', showInfoModal);
