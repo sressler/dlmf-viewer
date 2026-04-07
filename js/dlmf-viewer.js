@@ -955,11 +955,11 @@ window.THREE = THREE;
 
   // ─── DLMF Library ───
   var DLMF_FILES = [
-    "04-03-F3.glb","04-03-F4.glb","04-03-F4C.glb",
-    "04-15-F10.glb","04-15-F11.glb","04-15-F12.glb","04-15-F13.glb","04-15-F8.glb","04-15-F9.glb",
-    "05-03-F4.glb","05-03-F5.glb","05-03-F6.glb",
-    "06-03-F3.glb",
-    "07-03-F5.glb","07-03-F6.glb",
+    "04-03-F3.glb","04-03-F3_cleaned.glb","04-03-F4.glb","04-03-F4C.glb","04-03-F4C_cleaned.glb","04-03-F4_cleaned.glb",
+    "04-15-F10.glb","04-15-F10_cleaned.glb","04-15-F11.glb","04-15-F11_cleaned.glb","04-15-F12.glb",
+    "04-15-F12_cleaned.glb","04-15-F13.glb","04-15-F13_cleaned.glb","04-15-F8.glb","04-15-F8_cleaned.glb",
+    "04-15-F9.glb","04-15-F9_cleaned.glb","05-03-F4.glb","05-03-F4_cleaned.glb","05-03-F5.glb","05-03-F6.glb",
+    "06-03-F3.glb","07-03-F5.glb","07-03-F6.glb",
     "08-03-F10.glb","08-03-F11.glb","08-03-F12.glb","08-03-F13.glb","08-03-F14.glb","08-03-F15.glb","08-03-F16.glb","08-03-F6.glb","08-03-F7.glb","08-03-F8.glb","08-03-F9.glb",
     "08-19-F1.glb","08-19-F2.glb","08-19-F3.glb","08-19-F4.glb","08-19-F5.glb",
     "09-03-F3.glb","09-03-F4.glb","09-03-F5.glb","09-03-F6.glb",
@@ -987,7 +987,7 @@ window.THREE = THREE;
     "29-13-F21.glb","29-13-F22.glb","29-13-F23.glb",
     "30-07-F10.glb","30-07-F15.glb","30-07-F16.glb","30-07-F17.glb","30-07-F18.glb","30-07-F19.glb","30-07-F20.glb","30-07-F21.glb","30-07-F9.glb",
     "33-03-F7.glb","33-03-F8.glb",
-    "33-15-F10.glb","33-15-F11.glb","33-15-F6.glb","33-15-F7.glb","33-15-F8.glb","33-15-F9.glb",
+    "33-15-F10.glb","33-15-F10_cleaned.glb","33-15-F11.glb","33-15-F6.glb","33-15-F7.glb","33-15-F8.glb","33-15-F9.glb",
     "36-03-F10b.glb","36-03-F11b.glb","36-03-F12b.glb","36-03-F1b.glb","36-03-F2b.glb","36-03-F3b.glb","36-03-F4b.glb","36-03-F5b.glb","36-03-F6b.glb","36-03-F7b.glb","36-03-F8b.glb","36-03-F9b.glb"
   ];
   var librarySelected = new Set();
