@@ -109,4 +109,10 @@ All dependencies are loaded from CDN at runtime - no build step required:
 - [Three.js v0.159.0](https://threejs.org/) (3D rendering)
 - [Google Fonts](https://fonts.google.com/) (IBM Plex Mono, Playfair Display)
 
+## Disclaimer
 
+This software is provided "as is", without warranty of any kind, express or implied. It is an independent, unofficial project and is not endorsed by, affiliated with, or supported by the National Institute of Standards and Technology (NIST) or the Digital Library of Mathematical Functions (DLMF).
+
+The 3D model files (GLB) included in this repository were derived from data published by NIST as part of the DLMF. All original mathematical content, figures, and associated data remain the intellectual property of NIST. Users should consult the [DLMF website](https://dlmf.nist.gov/) for authoritative information and terms of use.
+
+This viewer is intended for educational and research purposes. The authors make no guarantees regarding the accuracy of the visualizations or their correspondence to the original DLMF figures.
