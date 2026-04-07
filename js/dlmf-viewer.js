@@ -879,7 +879,7 @@ window.THREE = THREE;
     var n=loadedModels.length;
     document.getElementById('model-name').textContent=n+' model'+(n===1?'':'s')+' loaded';
     document.getElementById('btnTour').style.display = n > 1 ? '' : 'none';
-    document.getElementById('btnResetOrient').style.display = n > 1 ? '' : 'none';
+
     document.getElementById('info').classList.add('visible');
     var html='';loadedModels.forEach(function(e){html+='<div class="model-entry"><strong>'+e.name+'</strong><br>Meshes: '+e.meshCount+' &middot; Verts: '+e.vertexCount.toLocaleString()+'</div>';});
     document.getElementById('info-content').innerHTML=html;
@@ -904,7 +904,7 @@ window.THREE = THREE;
     if (tourRunning) stopTour();
     if (focusedModel) deselectModel();
     document.getElementById('btnTour').style.display = 'none';
-    document.getElementById('btnResetOrient').style.display = 'none';
+
     loadedModels.forEach(function(e){scene.remove(e.group);});loadedModels=[];
     if(bboxHelper){scene.remove(bboxHelper);bboxHelper=null;}
     if(bboxLineHelper){scene.remove(bboxLineHelper);bboxLineHelper=null;}
@@ -1080,12 +1080,7 @@ window.THREE = THREE;
   document.getElementById('btnTour').addEventListener('click',function(){
     if (tourRunning) { stopTour(); } else { startTour(); }
   });
-  document.getElementById('btnResetOrient').addEventListener('click',function(){
-    if(!loadedModels.length)return;
-    if(focusedModel) deselectModel();
-    loadedModels.forEach(function(e){ e.group.rotation.set(0,0,0); });
-    layoutModels();
-  });
+
 
   // ─── Info Button & Modal ───
   document.getElementById('info-btn').addEventListener('click', showInfoModal);
