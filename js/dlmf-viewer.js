@@ -1039,7 +1039,7 @@ window.THREE = THREE;
     });
     var html = '';
     keys.forEach(function(key) {
-      html += '<div class="library-chapter"><div class="library-chapter-title">' + key + ' (' + groups[key].length + ')</div><div>';
+      html += '<div class="library-chapter"><div class="library-chapter-title" data-chapter-files="' + groups[key].join(',') + '">' + key + ' (' + groups[key].length + ')</div><div>';
       groups[key].forEach(function(f) {
         var label = f.replace('.glb','');
         var sel = librarySelected.has(f) ? ' selected' : '';
@@ -1088,6 +1088,24 @@ window.THREE = THREE;
     renderLibraryList(this.value);
   });
   document.getElementById('library-list').addEventListener('click', function(e) {
+    // Check if a chapter title was clicked
+    var chapterTitle = e.target.closest('.library-chapter-title');
+    if (chapterTitle) {
+      var files = chapterTitle.getAttribute('data-chapter-files').split(',');
+      // Toggle: if all are selected, deselect all; otherwise select all
+      var allSelected = files.every(function(f){ return librarySelected.has(f); });
+      var chapter = chapterTitle.closest('.library-chapter');
+      var items = chapter.querySelectorAll('.library-item');
+      if (allSelected) {
+        files.forEach(function(f){ librarySelected.delete(f); });
+        items.forEach(function(el){ el.classList.remove('selected'); });
+      } else {
+        files.forEach(function(f){ librarySelected.add(f); });
+        items.forEach(function(el){ el.classList.add('selected'); });
+      }
+      updateLibraryCount();
+      return;
+    }
     var item = e.target.closest('.library-item');
     if (!item) return;
     var f = item.getAttribute('data-file');

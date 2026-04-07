@@ -388,7 +388,10 @@ input[type="range"]:disabled::-webkit-slider-thumb { background: #555; box-shado
 .library-chapter-title {
   font-size: 10px; letter-spacing: 1.2px; text-transform: uppercase; color: var(--accent);
   padding: 4px 0; margin-bottom: 4px; border-bottom: 1px solid var(--border); position: sticky; top: 0;
-  background: var(--panel-bg);
+  background: var(--panel-bg); cursor: pointer; transition: color 0.2s;
+}
+.library-chapter-title:hover {
+  color: var(--text-bright);
 }
 .library-item {
   display: inline-block; padding: 5px 10px; margin: 3px 4px 3px 0;
