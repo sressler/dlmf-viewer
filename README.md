@@ -51,6 +51,25 @@ A browser-based 3D viewer for exploring mathematical surfaces from the [NIST Dig
 
 When multiple models are loaded, they are arranged in a 3D cube-like grid with uniform spacing so bounding boxes never overlap.
 
+### Tour Mode
+
+When two or more models are loaded, the **Tour** button appears in the controls bar. Clicking it starts an automated flythrough that:
+
+- Animates the camera to a close-up isometric view of each model in sequence
+- Pauses for one second at each model before moving to the next
+- Returns to the overview after visiting all models
+- Can be stopped mid-tour by clicking **Stop Tour**
+
+### Click-to-Rotate
+
+When multiple models are loaded, individual models can be selected and rotated independently:
+
+- **Click a model** to select it — the status bar shows its name and the cursor changes to a grab hand
+- **Drag on the selected model** to rotate it around its own center (horizontal drag rotates around the Y axis, vertical drag rotates around the camera's right axis)
+- The camera stays fixed while only the selected object rotates
+- **Click empty space** or press **Escape** to deselect and return to normal orbit mode
+- **Reset View** deselects the model and resets all rotations back to their original orientation
+
 ### Additional Controls
 
 - **Wireframe**: Toggle wireframe rendering

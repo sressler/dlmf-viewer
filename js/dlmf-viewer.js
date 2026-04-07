@@ -9,6 +9,9 @@ window.THREE = THREE;
   var scene,camera,renderer,oc,gltfLoader;
   var loadedModels=[];
   var wireframeOn=false,colorMode='dlmf';
+  var focusedModel=null; // currently focused model entry, or null for global view
+  var raycaster=new THREE.Raycaster();
+  var mouseVec=new THREE.Vector2();
   var bboxHelper=null,bboxLineHelper=null,axesGroup=null;
   var ANIM_SPEED=0.3;
   var clipPlaneX = new THREE.Plane(new THREE.Vector3(-1,0,0),0);
@@ -936,6 +939,101 @@ window.THREE = THREE;
     openLibraryModal();
   });
 
+  // ─── Model Click-to-Rotate ───
+  var mouseDownPos = {x:0, y:0};
+  var isDraggingModel = false;
+  var lastDragPos = {x:0, y:0};
+  var pivotPoint = new THREE.Vector3(); // world-space center of focused model
+
+  renderer.domElement.addEventListener('mousedown', function(e) {
+    mouseDownPos.x = e.clientX;
+    mouseDownPos.y = e.clientY;
+    if (focusedModel && e.button === 0) {
+      // Start dragging to rotate the focused model
+      isDraggingModel = true;
+      lastDragPos.x = e.clientX;
+      lastDragPos.y = e.clientY;
+      oc.enabled = false; // disable orbit controls while rotating object
+      renderer.domElement.style.cursor = 'grabbing';
+      e.preventDefault();
+    }
+  });
+
+  renderer.domElement.addEventListener('mousemove', function(e) {
+    if (!isDraggingModel || !focusedModel) return;
+    var dx = e.clientX - lastDragPos.x;
+    var dy = e.clientY - lastDragPos.y;
+    lastDragPos.x = e.clientX;
+    lastDragPos.y = e.clientY;
+
+    var group = focusedModel.group;
+    var speed = 0.008;
+
+    // Rotate around the model's own center in world space
+    // Translate to origin, rotate, translate back
+    var center = new THREE.Vector3().copy(focusedModel.boundingCenter).add(group.position);
+    group.position.sub(center);
+    // Horizontal drag → rotate around world Y axis
+    group.rotateOnWorldAxis(new THREE.Vector3(0, 1, 0), dx * speed);
+    // Vertical drag → rotate around camera's right axis
+    var camRight = new THREE.Vector3();
+    camera.getWorldDirection(camRight);
+    camRight.cross(camera.up).normalize();
+    group.rotateOnWorldAxis(camRight, dy * speed);
+    group.position.add(center);
+  });
+
+  window.addEventListener('mouseup', function(e) {
+    if (isDraggingModel) {
+      isDraggingModel = false;
+      oc.enabled = true;
+      renderer.domElement.style.cursor = focusedModel ? 'grab' : '';
+    }
+    // Check for click (not drag) to select/deselect
+    var dx = e.clientX - mouseDownPos.x, dy = e.clientY - mouseDownPos.y;
+    if (dx*dx + dy*dy > 25) return;
+    if (loadedModels.length < 2) return;
+
+    mouseVec.x = (e.clientX / window.innerWidth) * 2 - 1;
+    mouseVec.y = -(e.clientY / window.innerHeight) * 2 + 1;
+    raycaster.setFromCamera(mouseVec, camera);
+
+    var hitEntry = null;
+    var closestDist = Infinity;
+    loadedModels.forEach(function(entry) {
+      var meshes = [];
+      entry.group.traverse(function(c) { if (c.isMesh) meshes.push(c); });
+      var hits = raycaster.intersectObjects(meshes, false);
+      if (hits.length > 0 && hits[0].distance < closestDist) {
+        closestDist = hits[0].distance;
+        hitEntry = entry;
+      }
+    });
+
+    if (hitEntry) {
+      selectModel(hitEntry);
+    } else if (focusedModel) {
+      deselectModel();
+    }
+  });
+
+  document.addEventListener('keydown', function(e) {
+    if (e.key === 'Escape' && focusedModel) deselectModel();
+  });
+
+  function selectModel(entry) {
+    focusedModel = entry;
+    renderer.domElement.style.cursor = 'grab';
+    document.getElementById('model-name').textContent = entry.name + '  —  drag to rotate  (Esc to deselect)';
+  }
+
+  function deselectModel() {
+    focusedModel = null;
+    renderer.domElement.style.cursor = '';
+    var n = loadedModels.length;
+    document.getElementById('model-name').textContent = n + ' model' + (n===1?'':'s') + ' loaded';
+  }
+
   // ─── Camera Viewpoint Buttons ───
   document.querySelectorAll('.viewpoint-btn').forEach(function(btn) {
     btn.addEventListener('click', function() {
@@ -968,7 +1066,14 @@ window.THREE = THREE;
     var hex='#'+v.toString(16).padStart(2,'0').repeat(3);
     document.body.style.background=hex;
   });
-  document.getElementById('btnReset').addEventListener('click',function(){if(!loadedModels.length)return;fitCameraToAll();oc.autoRotate=false;document.getElementById('btnRotate').textContent='Off';document.getElementById('btnRotate').classList.remove('active');});
+  document.getElementById('btnReset').addEventListener('click',function(){
+    if(!loadedModels.length)return;
+    if(focusedModel) deselectModel();
+    // Reset all model rotations
+    loadedModels.forEach(function(e){ e.group.rotation.set(0,0,0); });
+    layoutModels();
+    oc.autoRotate=false;document.getElementById('btnRotate').textContent='Off';document.getElementById('btnRotate').classList.remove('active');
+  });
   document.getElementById('btnTour').addEventListener('click',function(){
     if (tourRunning) { stopTour(); } else { startTour(); }
   });
