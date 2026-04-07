@@ -4,6 +4,8 @@ A browser-based 3D viewer for exploring mathematical surfaces from the [NIST Dig
 
 ![DLMF Surface Viewer showing a 3D mathematical surface with DLMF height-based coloring](images/dlmf-viewer-screenshot.png)
 
+## [Live Demo](https://sressler.github.io/dlmf-viewer/dlmf_viewer.html)
+
 ## Quick Start
 
 1. **Serve the files** with any local HTTP server (required for ES module imports):
