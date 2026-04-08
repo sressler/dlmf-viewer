@@ -72,6 +72,8 @@ When multiple models are loaded, individual models can be selected and rotated i
 - **Click empty space** or press **Escape** to deselect and return to normal orbit mode
 - **Reset View** deselects the model and resets all rotations back to their original orientation
 
+![Click-to-rotate demo showing an individual model being rotated](click-rotate-demo.gif)
+
 ### Additional Controls
 
 - **Wireframe**: Toggle wireframe rendering
