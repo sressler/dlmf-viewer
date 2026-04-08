@@ -60,6 +60,8 @@ When two or more models are loaded, the **Tour** button appears in the controls 
 - Returns to the overview after visiting all models
 - Can be stopped mid-tour by clicking **Stop Tour**
 
+![Tour demo showing camera flying between four DLMF surfaces](tour-demo.gif)
+
 ### Click-to-Rotate
 
 When multiple models are loaded, individual models can be selected and rotated independently:
