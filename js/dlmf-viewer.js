@@ -942,55 +942,110 @@ window.THREE = THREE;
     openLibraryModal();
   });
 
-  // ─── Model Click-to-Rotate ───
+  // ─── Model Click-to-Rotate / Examine Mode ───
   var mouseDownPos = {x:0, y:0};
   var isDraggingModel = false;
   var lastDragPos = {x:0, y:0};
-  var pivotPoint = new THREE.Vector3(); // world-space center of focused model
+  var DRAG_SPEED = 0.008;          // radians per pixel of drag
+
+  // Examine mode (the "Rotate" button): models spin continuously about their
+  // own centers. Rotation is quaternion-based, so there is no pole clamp —
+  // objects tumble freely in any direction. A drag-and-release "flick" sets
+  // a new spin axis and speed; a slow release keeps the current spin.
+  var examineOn = false;
+  var EXAMINE_DEFAULT_SPEED = 0.6; // rad/s
+  var spinAxis = new THREE.Vector3(0, 1, 0);
+  var spinSpeed = EXAMINE_DEFAULT_SPEED;
+  var dragVel = { axis: new THREE.Vector3(0, 1, 0), speed: 0, t: 0 };
+
+  var _q = new THREE.Quaternion(), _c = new THREE.Vector3(), _v = new THREE.Vector3();
+
+  // Rotate an entry's group about its own bounding center (world space).
+  // Works for any accumulated rotation (the old code assumed identity rotation,
+  // which made the pivot drift after the first drag).
+  function rotateEntryAboutCenter(entry, axis, angle) {
+    var group = entry.group;
+    group.updateMatrixWorld(true);
+    _c.copy(entry.boundingCenter);
+    group.localToWorld(_c);                 // current world-space center
+    _q.setFromAxisAngle(axis, angle);
+    _v.copy(group.position).sub(_c).applyQuaternion(_q);
+    group.position.copy(_c).add(_v);
+    group.quaternion.premultiply(_q);
+  }
+
+  function examineTargets() {
+    return focusedModel ? [focusedModel] : loadedModels;
+  }
+
+  // Convert a screen drag (dx, dy pixels) into a world axis + angle relative
+  // to the camera, trackball-style (no gimbal / pole limits).
+  function dragToAxisAngle(dx, dy, outAxis) {
+    var camUp = new THREE.Vector3(0, 1, 0).applyQuaternion(camera.quaternion);
+    var camRight = new THREE.Vector3(1, 0, 0).applyQuaternion(camera.quaternion);
+    outAxis.copy(camUp).multiplyScalar(dx).addScaledVector(camRight, dy);
+    var len = Math.sqrt(dx*dx + dy*dy);
+    if (len < 1e-6) return 0;
+    outAxis.divideScalar(len);
+    return len * DRAG_SPEED;
+  }
+
+  function setExamine(on) {
+    examineOn = on;
+    oc.autoRotate = false;          // camera orbit no longer used for Rotate
+    oc.enableRotate = !on;          // drag rotates objects, not the camera
+    var b = document.getElementById('btnRotate');
+    b.textContent = on ? 'On' : 'Off';
+    b.classList.toggle('active', on);
+    renderer.domElement.style.cursor = on || focusedModel ? 'grab' : '';
+    if (on) { spinAxis.set(0, 1, 0); spinSpeed = EXAMINE_DEFAULT_SPEED; }
+  }
 
   renderer.domElement.addEventListener('mousedown', function(e) {
     mouseDownPos.x = e.clientX;
     mouseDownPos.y = e.clientY;
-    if (focusedModel && e.button === 0) {
-      // Start dragging to rotate the focused model
+    if ((focusedModel || examineOn) && e.button === 0) {
       isDraggingModel = true;
       lastDragPos.x = e.clientX;
       lastDragPos.y = e.clientY;
-      oc.enabled = false; // disable orbit controls while rotating object
+      dragVel.speed = 0; dragVel.t = performance.now();
+      oc.enableRotate = false; // object rotation, not camera orbit
       renderer.domElement.style.cursor = 'grabbing';
       e.preventDefault();
     }
   });
 
   renderer.domElement.addEventListener('mousemove', function(e) {
-    if (!isDraggingModel || !focusedModel) return;
+    if (!isDraggingModel) return;
     var dx = e.clientX - lastDragPos.x;
     var dy = e.clientY - lastDragPos.y;
     lastDragPos.x = e.clientX;
     lastDragPos.y = e.clientY;
 
-    var group = focusedModel.group;
-    var speed = 0.008;
+    var axis = new THREE.Vector3();
+    var angle = dragToAxisAngle(dx, dy, axis);
+    if (angle === 0) return;
+    examineTargets().forEach(function(entry) { rotateEntryAboutCenter(entry, axis, angle); });
 
-    // Rotate around the model's own center in world space
-    // Translate to origin, rotate, translate back
-    var center = new THREE.Vector3().copy(focusedModel.boundingCenter).add(group.position);
-    group.position.sub(center);
-    // Horizontal drag → rotate around world Y axis
-    group.rotateOnWorldAxis(new THREE.Vector3(0, 1, 0), dx * speed);
-    // Vertical drag → rotate around camera's right axis
-    var camRight = new THREE.Vector3();
-    camera.getWorldDirection(camRight);
-    camRight.cross(camera.up).normalize();
-    group.rotateOnWorldAxis(camRight, dy * speed);
-    group.position.add(center);
+    // Track release velocity (rad/s) for flick-to-spin
+    var now = performance.now();
+    var dt = Math.max((now - dragVel.t) / 1000, 1e-3);
+    dragVel.axis.copy(axis);
+    dragVel.speed = angle / dt;
+    dragVel.t = now;
   });
 
   window.addEventListener('mouseup', function(e) {
     if (isDraggingModel) {
       isDraggingModel = false;
-      oc.enabled = true;
-      renderer.domElement.style.cursor = focusedModel ? 'grab' : '';
+      oc.enableRotate = !examineOn;
+      renderer.domElement.style.cursor = (focusedModel || examineOn) ? 'grab' : '';
+      // Flick: adopt the release direction/speed as the new continuous spin.
+      // Ignore stale velocity if the mouse paused before release.
+      if (examineOn && performance.now() - dragVel.t < 80 && dragVel.speed > 0.2) {
+        spinAxis.copy(dragVel.axis);
+        spinSpeed = Math.min(dragVel.speed, 6);
+      }
     }
     // Check for click (not drag) to select/deselect
     var dx = e.clientX - mouseDownPos.x, dy = e.clientY - mouseDownPos.y;
@@ -1032,7 +1087,7 @@ window.THREE = THREE;
 
   function deselectModel() {
     focusedModel = null;
-    renderer.domElement.style.cursor = '';
+    renderer.domElement.style.cursor = examineOn ? 'grab' : '';
     var n = loadedModels.length;
     document.getElementById('model-name').textContent = n + ' model' + (n===1?'':'s') + ' loaded';
   }
@@ -1047,7 +1102,7 @@ window.THREE = THREE;
 
   // ─── Buttons ───
   document.getElementById('btnWireframe').addEventListener('click',function(){wireframeOn=!wireframeOn;this.textContent=wireframeOn?'On':'Off';this.classList.toggle('active',wireframeOn);applyColorMode();});
-  document.getElementById('btnRotate').addEventListener('click',function(){oc.autoRotate=!oc.autoRotate;this.textContent=oc.autoRotate?'On':'Off';this.classList.toggle('active',oc.autoRotate);});
+  document.getElementById('btnRotate').addEventListener('click',function(){setExamine(!examineOn);});
   function setACB(id){['btnDLMF','btnPhase','btnContPhase'].forEach(function(b){document.getElementById(b).classList.toggle('active',b===id);});}
   document.getElementById('btnDLMF').addEventListener('click',function(){colorMode='dlmf';setACB('btnDLMF');applyColorMode();});
   document.getElementById('btnPhase').addEventListener('click',function(){colorMode='phase';setACB('btnPhase');applyColorMode();});
@@ -1073,9 +1128,9 @@ window.THREE = THREE;
     if(!loadedModels.length)return;
     if(focusedModel) deselectModel();
     // Reset all model rotations
-    loadedModels.forEach(function(e){ e.group.rotation.set(0,0,0); });
+    loadedModels.forEach(function(e){ e.group.quaternion.identity(); });
     layoutModels();
-    oc.autoRotate=false;document.getElementById('btnRotate').textContent='Off';document.getElementById('btnRotate').classList.remove('active');
+    setExamine(false);
   });
   document.getElementById('btnTour').addEventListener('click',function(){
     if (tourRunning) { stopTour(); } else { startTour(); }
@@ -1321,6 +1376,31 @@ window.THREE = THREE;
   });
   document.getElementById('btnLibrary').addEventListener('click', openLibraryModal);
 
+  // ─── Adaptive camera near/far ───
+  // Fit near/far to a bounding sphere of every model (radius = half the
+  // bbox diagonal, so it holds for any rotation) so spinning objects are
+  // never sliced by the camera's clip planes.
+  var _sph = new THREE.Sphere(), _ms = new THREE.Sphere();
+  function updateCameraClipRange() {
+    if (!loadedModels.length) return;
+    _sph.makeEmpty();
+    loadedModels.forEach(function(e) {
+      e.group.updateMatrixWorld(true);
+      _ms.center.copy(e.boundingCenter); e.group.localToWorld(_ms.center);
+      _ms.radius = e.boundingSize.length() / 2;
+      _sph.union(_ms);
+    });
+    if (globalBBox && !globalBBox.isEmpty()) { var gs = new THREE.Sphere(); globalBBox.getBoundingSphere(gs); _sph.union(gs); }
+    var R = Math.max(_sph.radius, 1e-3);
+    var d = camera.position.distanceTo(_sph.center);
+    var near = Math.max((d - R) * 0.5, R * 1e-3, 1e-4);
+    var far = d + R * 2;
+    if (Math.abs(near - camera.near) > near * 0.05 || Math.abs(far - camera.far) > far * 0.05) {
+      camera.near = near; camera.far = far; camera.updateProjectionMatrix();
+    }
+    oc.maxDistance = Math.max(500, R * 20);
+  }
+
   // ─── Animate ───
   var lastTime = 0;
   function animate(time) {
@@ -1340,6 +1420,11 @@ window.THREE = THREE;
       needsUpdate = true;
     });
     if (needsUpdate) { updateClipOnMaterials(); updateClipVisuals(); }
+    // Examine mode: continuous spin (paused while the user is dragging)
+    if (examineOn && !isDraggingModel && dt > 0 && spinSpeed > 0) {
+      examineTargets().forEach(function(entry) { rotateEntryAboutCenter(entry, spinAxis, spinSpeed * dt); });
+    }
+    updateCameraClipRange();
     oc.update(); renderer.render(scene, camera);
   }
   requestAnimationFrame(animate);
