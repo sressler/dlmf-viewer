@@ -77,7 +77,7 @@ When multiple models are loaded, individual models can be selected and rotated i
 ### Additional Controls
 
 - **Wireframe**: Toggle wireframe rendering
-- **Auto-Rotate**: Spin the scene continuously
+- **Examine rotation** (always on): drag to rotate models about their own centers in the direction of the mouse; release while moving to fling them into a spin that gradually slows to a stop
 - **Background**: Adjust background brightness from black to white
 - **Reset View**: Snap the camera back to fit all models
 - **Clear All**: Remove all loaded models

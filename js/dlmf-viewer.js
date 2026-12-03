@@ -948,7 +948,7 @@ window.THREE = THREE;
   var lastDragPos = {x:0, y:0};
   var DRAG_SPEED = 0.008;          // radians per pixel of drag
 
-  // Examine mode (the "Rotate" button): nothing moves without mouse input.
+  // Examine mode (always on): nothing moves without mouse input.
   // Dragging rotates the model(s) about their own centers in the direction of
   // the mouse. Releasing while the mouse is moving keeps the model spinning in
   // that direction at the mouse's speed; releasing while still stops it.
@@ -956,6 +956,8 @@ window.THREE = THREE;
   var examineOn = false;
   var spinAxis = new THREE.Vector3(0, 1, 0);
   var spinSpeed = 0;
+  var SPIN_DAMPING = 0.6;   // per second; speed decays as exp(-SPIN_DAMPING*t)
+  var SPIN_MIN = 0.01;      // rad/s; below this the spin stops
   var dragVel = { axis: new THREE.Vector3(0, 1, 0), speed: 0, t: 0 };
 
   var _q = new THREE.Quaternion(), _c = new THREE.Vector3(), _v = new THREE.Vector3();
@@ -994,9 +996,6 @@ window.THREE = THREE;
     examineOn = on;
     oc.autoRotate = false;          // camera orbit no longer used for Rotate
     oc.enableRotate = !on;          // drag rotates objects, not the camera
-    var b = document.getElementById('btnRotate');
-    b.textContent = on ? 'On' : 'Off';
-    b.classList.toggle('active', on);
     renderer.domElement.style.cursor = on || focusedModel ? 'grab' : '';
     spinSpeed = 0;
   }
@@ -1107,7 +1106,7 @@ window.THREE = THREE;
 
   // ─── Buttons ───
   document.getElementById('btnWireframe').addEventListener('click',function(){wireframeOn=!wireframeOn;this.textContent=wireframeOn?'On':'Off';this.classList.toggle('active',wireframeOn);applyColorMode();});
-  document.getElementById('btnRotate').addEventListener('click',function(){setExamine(!examineOn);});
+  setExamine(true); // examine mode is the default (no toggle button)
   function setACB(id){['btnDLMF','btnPhase','btnContPhase'].forEach(function(b){document.getElementById(b).classList.toggle('active',b===id);});}
   document.getElementById('btnDLMF').addEventListener('click',function(){colorMode='dlmf';setACB('btnDLMF');applyColorMode();});
   document.getElementById('btnPhase').addEventListener('click',function(){colorMode='phase';setACB('btnPhase');applyColorMode();});
@@ -1135,7 +1134,7 @@ window.THREE = THREE;
     // Reset all model rotations
     loadedModels.forEach(function(e){ e.group.quaternion.identity(); });
     layoutModels();
-    setExamine(false);
+    setExamine(true); // stop any spin
   });
   document.getElementById('btnTour').addEventListener('click',function(){
     if (tourRunning) { stopTour(); } else { startTour(); }
@@ -1428,6 +1427,8 @@ window.THREE = THREE;
     // Examine mode: continuous spin (paused while the user is dragging)
     if (examineOn && !isDraggingModel && dt > 0 && spinSpeed > 0) {
       examineTargets().forEach(function(entry) { rotateEntryAboutCenter(entry, spinAxis, spinSpeed * dt); });
+      spinSpeed *= Math.exp(-SPIN_DAMPING * dt);   // damping: spin slows to a stop
+      if (spinSpeed < SPIN_MIN) spinSpeed = 0;
     }
     updateCameraClipRange();
     oc.update(); renderer.render(scene, camera);
