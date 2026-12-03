@@ -948,14 +948,14 @@ window.THREE = THREE;
   var lastDragPos = {x:0, y:0};
   var DRAG_SPEED = 0.008;          // radians per pixel of drag
 
-  // Examine mode (the "Rotate" button): models spin continuously about their
-  // own centers. Rotation is quaternion-based, so there is no pole clamp —
-  // objects tumble freely in any direction. A drag-and-release "flick" sets
-  // a new spin axis and speed; a slow release keeps the current spin.
+  // Examine mode (the "Rotate" button): nothing moves without mouse input.
+  // Dragging rotates the model(s) about their own centers in the direction of
+  // the mouse. Releasing while the mouse is moving keeps the model spinning in
+  // that direction at the mouse's speed; releasing while still stops it.
+  // Rotation is quaternion-based, so there is no pole clamp.
   var examineOn = false;
-  var EXAMINE_DEFAULT_SPEED = 0.6; // rad/s
   var spinAxis = new THREE.Vector3(0, 1, 0);
-  var spinSpeed = EXAMINE_DEFAULT_SPEED;
+  var spinSpeed = 0;
   var dragVel = { axis: new THREE.Vector3(0, 1, 0), speed: 0, t: 0 };
 
   var _q = new THREE.Quaternion(), _c = new THREE.Vector3(), _v = new THREE.Vector3();
@@ -998,7 +998,7 @@ window.THREE = THREE;
     b.textContent = on ? 'On' : 'Off';
     b.classList.toggle('active', on);
     renderer.domElement.style.cursor = on || focusedModel ? 'grab' : '';
-    if (on) { spinAxis.set(0, 1, 0); spinSpeed = EXAMINE_DEFAULT_SPEED; }
+    spinSpeed = 0;
   }
 
   renderer.domElement.addEventListener('mousedown', function(e) {
@@ -1009,6 +1009,7 @@ window.THREE = THREE;
       lastDragPos.x = e.clientX;
       lastDragPos.y = e.clientY;
       dragVel.speed = 0; dragVel.t = performance.now();
+      spinSpeed = 0;           // grabbing the model stops any spin
       oc.enableRotate = false; // object rotation, not camera orbit
       renderer.domElement.style.cursor = 'grabbing';
       e.preventDefault();
@@ -1027,11 +1028,13 @@ window.THREE = THREE;
     if (angle === 0) return;
     examineTargets().forEach(function(entry) { rotateEntryAboutCenter(entry, axis, angle); });
 
-    // Track release velocity (rad/s) for flick-to-spin
+    // Track mouse angular velocity (rad/s), smoothed over recent moves
     var now = performance.now();
     var dt = Math.max((now - dragVel.t) / 1000, 1e-3);
-    dragVel.axis.copy(axis);
-    dragVel.speed = angle / dt;
+    var k = Math.min(dt / 0.05, 1);   // ~50 ms smoothing window
+    dragVel.axis.multiplyScalar(dragVel.speed * (1 - k)).addScaledVector(axis, (angle / dt) * k);
+    dragVel.speed = dragVel.axis.length();
+    if (dragVel.speed > 1e-6) dragVel.axis.divideScalar(dragVel.speed); else dragVel.axis.copy(axis);
     dragVel.t = now;
   });
 
@@ -1040,11 +1043,13 @@ window.THREE = THREE;
       isDraggingModel = false;
       oc.enableRotate = !examineOn;
       renderer.domElement.style.cursor = (focusedModel || examineOn) ? 'grab' : '';
-      // Flick: adopt the release direction/speed as the new continuous spin.
-      // Ignore stale velocity if the mouse paused before release.
-      if (examineOn && performance.now() - dragVel.t < 80 && dragVel.speed > 0.2) {
+      // Keep spinning in the mouse's direction at the mouse's speed;
+      // if the mouse had stopped before release, the model stays still.
+      if (examineOn && performance.now() - dragVel.t < 80 && dragVel.speed > 0.05) {
         spinAxis.copy(dragVel.axis);
-        spinSpeed = Math.min(dragVel.speed, 6);
+        spinSpeed = Math.min(dragVel.speed, 12);
+      } else {
+        spinSpeed = 0;
       }
     }
     // Check for click (not drag) to select/deselect
